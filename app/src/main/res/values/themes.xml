@@ -1,0 +1,4 @@
+<resources>
+
+    <style name="Theme.RoadMate" parent="Theme.MaterialComponents.Light" />
+</resources>
