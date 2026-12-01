@@ -12,6 +12,7 @@ DriveRest (RoadMate) - Aplicação Android de assistência à condução focada 
 - **Dashboard Manual Overrides**: Quick-access one-tap controls on the dashboard to manually start/end trips, force rest mode, or reset fatigue counters.
 - **Configurable GPS Coordinate Heartbeat**: Periodic lightweight location sampling (e.g., every 10 minutes) for route history reconstitution with minimal battery impact.
 - **User Customization & Settings**: Dedicated settings to configure state machine stop detection thresholds, fatigue warning intervals, and GPS heartbeat frequency.
+- **Versioning & Auto-Update Mechanism (Upcoming)**: Automatic and on-demand version checking via GitHub Releases API, in-app update notification/dialog, seamless APK download, and installation workflow.
 
 ## High-Level Technical Stack
 - **Programming Language**: Kotlin (100% English naming, variables, and documentation)
@@ -20,6 +21,7 @@ DriveRest (RoadMate) - Aplicação Android de assistência à condução focada 
 - **Architecture**: Clean Architecture / Modern MVVM (Data, Domain, Service, and Presentation layers)
 - **Concurrency & State**: Kotlin Coroutines and StateFlow
 - **Platform Services**: Android Foreground Service with Android Location Services for background tracking and GPS heartbeat
+- **Networking & Package Management**: GitHub Releases REST API integration for version inspection, Android DownloadManager / FileProvider for APK distribution and seamless installation
 
 ## UI Design Image
 ![UI Design](E:/Develop/Android/RoadMate/input_images/roadmate_dashboard_ui.jpg)
@@ -72,3 +74,27 @@ Image path = E:/Develop/Android/RoadMate/input_images/roadmate_dashboard_ui.jpg
   - The implemented UI must match the design provided in E:/Develop/Android/RoadMate/input_images/roadmate_dashboard_ui.jpg.
 - **Duration:** 1m 24s
 
+## Next Version / Backlog
+
+### Task_5_VersioningAndAutoUpdate: Implement Versioning and In-App Auto-Update Mechanism
+- **Status:** PLANNED
+- **Description:** Provide a robust, seamless in-app update mechanism enabling users to stay up-to-date with new APK releases directly from GitHub Releases without requiring Google Play Store services.
+- **Key Modules & Requirements:**
+  - **GitHub Releases API Update Checker**:
+    - Query latest release metadata (tag name, version code/name, release notes, APK asset download URL) via GitHub Releases REST API.
+    - Semantic version comparison between current installed `BuildConfig.VERSION_NAME` / `VERSION_CODE` and latest remote tag.
+  - **Update Check Triggers**:
+    - Automatic background check on app startup (configurable in settings).
+    - Manual "Check for Updates" trigger within the Settings screen with real-time feedback (e.g. "You are on the latest version" or prompt with update details).
+  - **In-App Update Dialog & Notifications**:
+    - Material 3 dialog presenting release notes, version changelog, file size, and "Update Now" / "Later" actions.
+    - System notification with download progress bar during APK transfer.
+  - **Seamless APK Downloader & Installer**:
+    - Download APK via Android `DownloadManager` or Coroutine-based streaming with progress tracking.
+    - Secure APK caching in cache/download directory and trigger package installation via `ACTION_VIEW` / `ACTION_INSTALL_PACKAGE` Intent using `FileProvider`.
+    - Gracefully handle `REQUEST_INSTALL_PACKAGES` permission prompt on Android 8.0+ (Oreo and above).
+- **Acceptance Criteria:**
+  - Update checker correctly parses GitHub Releases API JSON response and determines update availability.
+  - Settings screen displays current version, last checked timestamp, and interactive update button.
+  - Update prompt dialog displays changelog and triggers download seamlessly.
+  - APK installer workflow initiates successfully with appropriate FileProvider permissions.

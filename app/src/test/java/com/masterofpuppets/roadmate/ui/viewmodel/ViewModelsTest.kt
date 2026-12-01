@@ -6,6 +6,7 @@ import com.masterofpuppets.roadmate.data.repository.SettingsRepository
 import com.masterofpuppets.roadmate.data.repository.TripRepository
 import com.masterofpuppets.roadmate.domain.model.DrivingState
 import com.masterofpuppets.roadmate.domain.model.LocationPoint
+import com.masterofpuppets.roadmate.domain.model.OverlayShape
 import com.masterofpuppets.roadmate.domain.model.StopEvent
 import com.masterofpuppets.roadmate.domain.model.StopType
 import com.masterofpuppets.roadmate.domain.model.Trip
@@ -75,6 +76,14 @@ class ViewModelsTest {
 
         override suspend fun updateVoiceAlertEnabled(enabled: Boolean) {
             settingsFlow.value = settingsFlow.value.copy(isVoiceAlertEnabled = enabled)
+        }
+
+        override suspend fun updateOverlaySizeScale(scale: Int) {
+            settingsFlow.value = settingsFlow.value.copy(overlaySizeScale = scale)
+        }
+
+        override suspend fun updateOverlayShape(shape: OverlayShape) {
+            settingsFlow.value = settingsFlow.value.copy(overlayShape = shape)
         }
 
         override suspend fun updateAllSettings(settings: UserSettings) {

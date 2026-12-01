@@ -34,6 +34,7 @@
     <string name="action_cancel">Cancel</string>
     <string name="action_dismiss">Dismiss</string>
     <string name="action_snooze">Snooze</string>
+    <string name="action_snooze_with_duration">Snooze (%1$d min)</string>
     <string name="action_confirm">Confirm</string>
     <string name="action_delete">Delete</string>
     <string name="action_clear_all">Clear All</string>
@@ -47,6 +48,8 @@
     <string name="label_continuous_driving">Continuous Driving</string>
     <string name="label_stop_duration">Stop Duration</string>
     <string name="label_time_to_rest">Time Until Rest</string>
+    <string name="label_snooze_countdown">Snooze Remaining</string>
+    <string name="label_snooze_status">Alert Snoozed</string>
     <string name="label_total_distance">Total Distance</string>
     <string name="label_total_duration">Total Duration</string>
     <string name="label_driving_time">Driving Time</string>
@@ -93,6 +96,7 @@
     <!-- Settings Sections -->
     <string name="settings_section_thresholds">Driving &amp; Stop Thresholds</string>
     <string name="settings_section_alerts">Alerts &amp; Automation</string>
+    <string name="settings_section_overlay">Floating Fatigue Overlay</string>
     <string name="settings_reset_confirm_title">Reset Settings?</string>
     <string name="settings_reset_confirm_desc">All thresholds and alert settings will be restored to their default values.</string>
 
@@ -121,6 +125,17 @@
     <string name="settings_auto_start_summary">Automatically begin trip when driving speed is detected</string>
     <string name="settings_voice_alerts">Voice Alerts</string>
     <string name="settings_voice_alerts_summary">Audible announcements when fatigue limit is reached</string>
+    <string name="settings_overlay_size">Overlay Size Scale</string>
+    <string name="settings_overlay_size_summary">Floating fatigue widget size on top of other apps</string>
+    <string name="settings_overlay_size_disabled">Disabled / Off</string>
+    <string name="settings_overlay_size_format">Scale %1$d (%2$d%% max size)</string>
+    <string name="settings_overlay_shape">Overlay Widget Shape</string>
+    <string name="settings_overlay_shape_summary">Choose between circular gauge or vertical VU-meter bar</string>
+    <string name="settings_overlay_shape_circle">Circular Ring</string>
+    <string name="settings_overlay_shape_bar">VU-Meter Bar</string>
+    <string name="settings_overlay_permission_title">Overlay Permission Required</string>
+    <string name="settings_overlay_permission_desc">To display the floating fatigue widget over navigation and other apps, grant the \"Display over other apps\" permission.</string>
+    <string name="settings_overlay_permission_grant">Grant Overlay Permission</string>
 
     <!-- History / Trips -->
     <string name="history_title">Trip History</string>

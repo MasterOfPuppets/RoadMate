@@ -4,6 +4,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.doublePreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
 
 object Constants {
     // Default Driving Thresholds
@@ -17,6 +18,9 @@ object Constants {
     const val DEFAULT_GPS_HEARTBEAT_SECONDS = 600L // 10 * 60
     const val DEFAULT_AUTO_START_ENABLED = true
     const val DEFAULT_VOICE_ALERT_ENABLED = true
+    const val DEFAULT_OVERLAY_SIZE_SCALE = 6
+    const val DEFAULT_OVERLAY_SHAPE = "CIRCLE"
+    const val MAX_OVERLAY_SCREEN_WIDTH_FRACTION = 0.20f
 
     // Location Tracking
     const val LOCATION_UPDATE_INTERVAL_FASTEST_MS = 2000L
@@ -43,6 +47,7 @@ object Constants {
     // Service Extras
     const val EXTRA_SNOOZE_MINUTES = "extra_snooze_minutes"
     const val DEFAULT_SNOOZE_MINUTES = 15
+    const val DEFAULT_SNOOZE_SECONDS = 15 * 60L // 900L
     const val WAKELOCK_TAG = "roadmate:tracking_wakelock"
 
     // Database
@@ -58,4 +63,6 @@ object Constants {
     val PREF_KEY_SPEED_THRESHOLD_KMH = doublePreferencesKey("pref_speed_threshold_kmh")
     val PREF_KEY_AUTO_START_ENABLED = booleanPreferencesKey("pref_auto_start_enabled")
     val PREF_KEY_VOICE_ALERT_ENABLED = booleanPreferencesKey("pref_voice_alert_enabled")
+    val PREF_KEY_OVERLAY_SIZE_SCALE = intPreferencesKey("pref_overlay_size_scale")
+    val PREF_KEY_OVERLAY_SHAPE = stringPreferencesKey("pref_overlay_shape")
 }

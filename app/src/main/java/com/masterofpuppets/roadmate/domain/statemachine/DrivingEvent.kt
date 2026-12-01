@@ -1,5 +1,6 @@
 package com.masterofpuppets.roadmate.domain.statemachine
 
+import com.masterofpuppets.roadmate.core.Constants
 import com.masterofpuppets.roadmate.domain.model.UserSettings
 
 sealed interface DrivingEvent {
@@ -36,6 +37,10 @@ sealed interface DrivingEvent {
 
     data class ManualResetFatigue(
         val timestamp: Long = System.currentTimeMillis()
+    ) : DrivingEvent
+
+    data class SnoozeFatigueAlert(
+        val snoozeDurationSeconds: Long = Constants.DEFAULT_SNOOZE_SECONDS
     ) : DrivingEvent
 
     data class SettingsChanged(

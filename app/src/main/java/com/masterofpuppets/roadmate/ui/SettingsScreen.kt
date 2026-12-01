@@ -17,19 +17,28 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoMode
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
 import androidx.compose.material.icons.rounded.Build
 import androidx.compose.material.icons.rounded.Coffee
+import androidx.compose.material.icons.rounded.Layers
 import androidx.compose.material.icons.rounded.LocationSearching
+import androidx.compose.material.icons.rounded.RadioButtonChecked
 import androidx.compose.material.icons.rounded.RecordVoiceOver
 import androidx.compose.material.icons.rounded.Restore
+import androidx.compose.material.icons.rounded.Security
 import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.Traffic
+import androidx.compose.material.icons.rounded.ViewAgenda
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
@@ -48,6 +57,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -56,6 +66,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.masterofpuppets.roadmate.R
+import com.masterofpuppets.roadmate.domain.model.OverlayShape
 import com.masterofpuppets.roadmate.domain.model.UserSettings
 import com.masterofpuppets.roadmate.ui.theme.RoadMateTheme
 import com.masterofpuppets.roadmate.ui.theme.StateDrivingColor
@@ -86,6 +97,8 @@ fun SettingsScreen(
         onSpeedThresholdChange = viewModel::updateSpeedThreshold,
         onVoiceAlertsChange = viewModel::updateVoiceAlerts,
         onAutoStartChange = viewModel::updateAutoStart,
+        onOverlaySizeScaleChange = viewModel::updateOverlaySizeScale,
+        onOverlayShapeChange = viewModel::updateOverlayShape,
         onRequestResetDefaults = { showResetDialog = true },
         modifier = modifier,
     )
@@ -143,6 +156,8 @@ fun SettingsContent(
     onSpeedThresholdChange: (Double) -> Unit,
     onVoiceAlertsChange: (Boolean) -> Unit,
     onAutoStartChange: (Boolean) -> Unit,
+    onOverlaySizeScaleChange: (Int) -> Unit,
+    onOverlayShapeChange: (OverlayShape) -> Unit,
     onRequestResetDefaults: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -285,6 +300,203 @@ fun SettingsContent(
             checked = settings.isAutoStartEnabled,
             onCheckedChange = onAutoStartChange,
         )
+
+        // Section 3: Floating Fatigue Overlay
+        Text(
+            text = stringResource(R.string.settings_section_overlay).uppercase(),
+            style = MaterialTheme.typography.labelMedium.copy(
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 1.sp,
+                color = MaterialTheme.colorScheme.secondary,
+            ),
+        )
+
+        val context = LocalContext.current
+        val canDrawOverlays = remember(settings.overlaySizeScale) {
+            Settings.canDrawOverlays(context)
+        }
+
+        // Overlay Size Scale Slider (0 = Disabled/Off, 1..10 = 2%..20% screen width)
+        val overlayScale = settings.overlaySizeScale
+        val scaleText = if (overlayScale == 0) {
+            stringResource(R.string.settings_overlay_size_disabled)
+        } else {
+            stringResource(R.string.settings_overlay_size_format, overlayScale, overlayScale * 2)
+        }
+
+        SettingSliderCard(
+            title = stringResource(R.string.settings_overlay_size),
+            summary = stringResource(R.string.settings_overlay_size_summary),
+            valueText = scaleText,
+            icon = Icons.Rounded.Layers,
+            iconColor = MaterialTheme.colorScheme.tertiary,
+            value = overlayScale.toFloat(),
+            valueRange = 0f..10f,
+            steps = 9, // integer steps 0, 1, 2, ..., 10
+            onValueChange = { onOverlaySizeScaleChange(it.roundToInt()) },
+        )
+
+        // Overlay Shape Selection Card
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(18.dp),
+            colors = CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.surface,
+            ),
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(36.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.tertiary.copy(alpha = 0.15f)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = if (settings.overlayShape == OverlayShape.CIRCLE) {
+                                Icons.Rounded.RadioButtonChecked
+                            } else {
+                                Icons.Rounded.ViewAgenda
+                            },
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.tertiary,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+
+                    Column {
+                        Text(
+                            text = stringResource(R.string.settings_overlay_shape),
+                            style = MaterialTheme.typography.titleMedium.copy(
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            ),
+                        )
+                        Text(
+                            text = stringResource(R.string.settings_overlay_shape_summary),
+                            style = MaterialTheme.typography.bodySmall.copy(
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            ),
+                        )
+                    }
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    FilterChip(
+                        selected = settings.overlayShape == OverlayShape.CIRCLE,
+                        onClick = { onOverlayShapeChange(OverlayShape.CIRCLE) },
+                        label = { Text(text = stringResource(R.string.settings_overlay_shape_circle)) },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Rounded.RadioButtonChecked,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp),
+                            )
+                        },
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                            selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                        ),
+                        modifier = Modifier.weight(1f),
+                    )
+
+                    FilterChip(
+                        selected = settings.overlayShape == OverlayShape.BAR,
+                        onClick = { onOverlayShapeChange(OverlayShape.BAR) },
+                        label = { Text(text = stringResource(R.string.settings_overlay_shape_bar)) },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Rounded.ViewAgenda,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp),
+                            )
+                        },
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                            selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                        ),
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+        }
+
+        // Overlay Permission Warning / Action Card (if scale > 0 and permission is missing)
+        if (overlayScale > 0 && !canDrawOverlays) {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(18.dp),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.5f),
+                ),
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Security,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.size(24.dp),
+                        )
+                        Text(
+                            text = stringResource(R.string.settings_overlay_permission_title),
+                            style = MaterialTheme.typography.titleMedium.copy(
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onErrorContainer,
+                            ),
+                        )
+                    }
+
+                    Text(
+                        text = stringResource(R.string.settings_overlay_permission_desc),
+                        style = MaterialTheme.typography.bodyMedium.copy(
+                            color = MaterialTheme.colorScheme.onErrorContainer,
+                        ),
+                    )
+
+                    Button(
+                        onClick = {
+                            val intent = Intent(
+                                Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                                Uri.parse("package:${context.packageName}")
+                            )
+                            context.startActivity(intent)
+                        },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.error,
+                            contentColor = MaterialTheme.colorScheme.onError,
+                        ),
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.settings_overlay_permission_grant),
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
+                }
+            }
+        }
 
         Spacer(modifier = Modifier.height(8.dp))
 
@@ -507,6 +719,8 @@ fun SettingsPreview() {
             onSpeedThresholdChange = {},
             onVoiceAlertsChange = {},
             onAutoStartChange = {},
+            onOverlaySizeScaleChange = {},
+            onOverlayShapeChange = {},
             onRequestResetDefaults = {},
         )
     }

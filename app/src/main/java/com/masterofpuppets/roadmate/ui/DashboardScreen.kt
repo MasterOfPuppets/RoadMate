@@ -56,7 +56,6 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -81,6 +80,7 @@ import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.google.accompanist.permissions.MultiplePermissionsState
 import com.google.accompanist.permissions.rememberMultiplePermissionsState
 import com.masterofpuppets.roadmate.R
+import com.masterofpuppets.roadmate.core.Constants
 import com.masterofpuppets.roadmate.domain.model.DrivingState
 import com.masterofpuppets.roadmate.domain.statemachine.StateMachineState
 import com.masterofpuppets.roadmate.ui.theme.RoadMateTheme
@@ -186,9 +186,19 @@ fun DashboardContent(
             exit = slideOutVertically() + fadeOut(),
         ) {
             FatigueAlertBanner(
-                onTakeRest = onForceRest,
-                onDismiss = onDismissAlert,
+                snoozeMinutes = Constants.DEFAULT_SNOOZE_MINUTES,
                 onSnooze = onSnoozeAlert,
+            )
+        }
+
+        // Snoozed Status Pill / Card
+        AnimatedVisibility(
+            visible = state.isSnoozed,
+            enter = slideInVertically() + fadeIn(),
+            exit = slideOutVertically() + fadeOut(),
+        ) {
+            SnoozeStatusCard(
+                snoozeRemainingSeconds = state.snoozeRemainingSeconds,
             )
         }
 
@@ -398,10 +408,9 @@ fun PermissionRequesterCard(
 
 @Composable
 fun FatigueAlertBanner(
-    onTakeRest: () -> Unit,
-    onDismiss: () -> Unit,
     onSnooze: () -> Unit,
     modifier: Modifier = Modifier,
+    snoozeMinutes: Int = Constants.DEFAULT_SNOOZE_MINUTES,
 ) {
     val infiniteTransition = rememberInfiniteTransition(label = "alertBorder")
     val borderColor by infiniteTransition.animateColor(
@@ -427,7 +436,7 @@ fun FatigueAlertBanner(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -465,45 +474,97 @@ fun FatigueAlertBanner(
                 }
             }
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            // Single prominent, glove-friendly Snooze button
+            Button(
+                onClick = onSnooze,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = StateFatigueWarningColor,
+                    contentColor = Color.Black,
+                ),
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(56.dp),
             ) {
-                Button(
-                    onClick = onTakeRest,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = StateRestBreakColor,
-                        contentColor = Color.Black,
-                    ),
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.weight(1.3f).height(48.dp),
-                ) {
-                    Icon(imageVector = Icons.Rounded.Coffee, contentDescription = null)
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = stringResource(R.string.action_take_rest),
+                Icon(
+                    imageVector = Icons.Rounded.Snooze,
+                    contentDescription = null,
+                    modifier = Modifier.size(26.dp),
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = stringResource(R.string.action_snooze_with_duration, snoozeMinutes),
+                    style = MaterialTheme.typography.titleMedium.copy(
                         fontWeight = FontWeight.Bold,
+                    ),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun SnoozeStatusCard(
+    snoozeRemainingSeconds: Long,
+    modifier: Modifier = Modifier,
+) {
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f),
+        ),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(36.dp)
+                        .clip(CircleShape)
+                        .background(StateFatigueWarningColor.copy(alpha = 0.2f)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Snooze,
+                        contentDescription = null,
+                        tint = StateFatigueWarningColor,
+                        modifier = Modifier.size(20.dp),
                     )
                 }
-
-                OutlinedButton(
-                    onClick = onSnooze,
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.weight(1f).height(48.dp),
-                ) {
-                    Icon(imageVector = Icons.Rounded.Snooze, contentDescription = null)
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(text = stringResource(R.string.action_snooze))
-                }
-
-                OutlinedButton(
-                    onClick = onDismiss,
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.weight(1f).height(48.dp),
-                ) {
-                    Text(text = stringResource(R.string.action_dismiss))
+                Column {
+                    Text(
+                        text = stringResource(R.string.label_snooze_status),
+                        style = MaterialTheme.typography.labelMedium.copy(
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        ),
+                    )
+                    Text(
+                        text = stringResource(R.string.label_snooze_countdown),
+                        style = MaterialTheme.typography.bodySmall.copy(
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        ),
+                    )
                 }
             }
+
+            Text(
+                text = FormatUtils.formatDurationHms(snoozeRemainingSeconds),
+                style = MaterialTheme.typography.titleMedium.copy(
+                    fontWeight = FontWeight.Bold,
+                    fontFamily = FontFamily.Monospace,
+                    color = StateFatigueWarningColor,
+                ),
+            )
         }
     }
 }

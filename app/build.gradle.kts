@@ -23,9 +23,7 @@ android {
 
     buildTypes {
         release {
-            optimization {
-                enable = false
-            }
+            isMinifyEnabled = false
         }
     }
     compileOptions {
@@ -34,6 +32,18 @@ android {
     }
     buildFeatures {
         compose = true
+    }
+}
+
+androidComponents {
+    onVariants { variant ->
+        variant.outputs.forEach { output ->
+            val appName = "RoadMate"
+            val versionName = output.versionName.orNull ?: "1.0"
+            val buildType = variant.buildType ?: "debug"
+            val outputFileName = "$appName-v$versionName-$buildType.apk"
+            output.outputFileName.set(outputFileName)
+        }
     }
 }
 

@@ -58,6 +58,7 @@ class DrivingTrackingService : Service() {
     private lateinit var notificationManager: NotificationManager
     private lateinit var fusedLocationClient: FusedLocationProviderClient
     private lateinit var fatigueAlertManager: FatigueAlertManager
+    private lateinit var floatingOverlayManager: FloatingOverlayManager
     private lateinit var tripRepository: TripRepository
     private lateinit var settingsRepository: SettingsRepository
 
@@ -115,6 +116,7 @@ class DrivingTrackingService : Service() {
         settingsRepository = app.settingsRepository
 
         fatigueAlertManager = FatigueAlertManager(this)
+        floatingOverlayManager = FloatingOverlayManager(this)
         stateMachine = DrivingStateMachine(currentSettings)
         fusedLocationClient = LocationServices.getFusedLocationProviderClient(this)
 
@@ -125,6 +127,7 @@ class DrivingTrackingService : Service() {
         startLocationUpdates()
 
         _isServiceRunning.value = true
+        floatingOverlayManager.updateTrackingRunning(true)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -166,6 +169,9 @@ class DrivingTrackingService : Service() {
                     Constants.EXTRA_SNOOZE_MINUTES,
                     Constants.DEFAULT_SNOOZE_MINUTES
                 )
+                val snoozeSeconds = snoozeMinutes * 60L
+                val effects = stateMachine.processEvent(DrivingEvent.SnoozeFatigueAlert(snoozeSeconds))
+                handleEffects(effects)
                 fatigueAlertManager.snoozeAlert(snoozeMinutes)
             }
         }
@@ -181,6 +187,8 @@ class DrivingTrackingService : Service() {
 
         stopLocationUpdates()
         releaseWakeLock()
+        floatingOverlayManager.updateTrackingRunning(false)
+        floatingOverlayManager.removeOverlay()
         fatigueAlertManager.shutdown()
         serviceScope.cancel()
 
@@ -235,6 +243,7 @@ class DrivingTrackingService : Service() {
         serviceScope.launch {
             settingsRepository.userSettingsFlow.collect { settings ->
                 currentSettings = settings
+                floatingOverlayManager.updateSettings(settings)
                 val effects = stateMachine.processEvent(DrivingEvent.SettingsChanged(settings))
                 handleEffects(effects)
             }
@@ -246,6 +255,7 @@ class DrivingTrackingService : Service() {
             stateMachine.state.collect { state ->
                 _state.value = state
                 updateNotification(state)
+                floatingOverlayManager.updateState(state)
             }
         }
     }

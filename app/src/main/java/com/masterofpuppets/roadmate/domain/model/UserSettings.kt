@@ -10,5 +10,7 @@ data class UserSettings(
     val gpsHeartbeatMinutes: Int = Constants.DEFAULT_GPS_HEARTBEAT_MINUTES,
     val speedThresholdKmh: Double = Constants.DEFAULT_SPEED_THRESHOLD_KMH,
     val isAutoStartEnabled: Boolean = Constants.DEFAULT_AUTO_START_ENABLED,
-    val isVoiceAlertEnabled: Boolean = Constants.DEFAULT_VOICE_ALERT_ENABLED
+    val isVoiceAlertEnabled: Boolean = Constants.DEFAULT_VOICE_ALERT_ENABLED,
+    val overlaySizeScale: Int = Constants.DEFAULT_OVERLAY_SIZE_SCALE,
+    val overlayShape: OverlayShape = OverlayShape.CIRCLE
 )

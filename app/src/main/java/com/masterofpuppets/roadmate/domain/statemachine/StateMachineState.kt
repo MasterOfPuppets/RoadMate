@@ -11,6 +11,8 @@ data class StateMachineState(
     val currentStopDurationSeconds: Long = 0L,
     val fatigueRemainingSeconds: Long = Constants.DEFAULT_FATIGUE_WARNING_SECONDS,
     val isFatigueAlertTriggered: Boolean = false,
+    val isSnoozed: Boolean = false,
+    val snoozeRemainingSeconds: Long = 0L,
     val currentSpeedKmh: Double = 0.0,
     val lastKnownLocation: LocationPoint? = null,
     val totalTripDistanceMeters: Double = 0.0,

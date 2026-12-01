@@ -53,6 +53,8 @@ class DrivingStateMachine(
                         currentStopDurationSeconds = 0L,
                         fatigueRemainingSeconds = maxFatigueSeconds,
                         isFatigueAlertTriggered = false,
+                        isSnoozed = false,
+                        snoozeRemainingSeconds = 0L,
                         totalTripDistanceMeters = 0.0,
                         totalTripDurationSeconds = 0L,
                         totalRestDurationSeconds = 0L,
@@ -125,6 +127,8 @@ class DrivingStateMachine(
                             currentStopDurationSeconds = 0L,
                             fatigueRemainingSeconds = maxFatigueSeconds,
                             isFatigueAlertTriggered = false,
+                            isSnoozed = false,
+                            snoozeRemainingSeconds = 0L,
                             stopsCount = if (st.drivingState == DrivingState.DRIVING) st.stopsCount + 1 else st.stopsCount
                         )
                     }
@@ -140,10 +144,26 @@ class DrivingStateMachine(
                     current.copy(
                         continuousDrivingSeconds = 0L,
                         fatigueRemainingSeconds = maxFatigueSeconds,
-                        isFatigueAlertTriggered = false
+                        isFatigueAlertTriggered = false,
+                        isSnoozed = false,
+                        snoozeRemainingSeconds = 0L
                     )
                 }
                 effects.add(StateTransitionEffect.FatigueReset(timestamp))
+            }
+
+            is DrivingEvent.SnoozeFatigueAlert -> {
+                _state.update { current ->
+                    if (current.isFatigueAlertTriggered || current.fatigueRemainingSeconds <= 0L) {
+                        current.copy(
+                            isSnoozed = true,
+                            snoozeRemainingSeconds = event.snoozeDurationSeconds,
+                            isFatigueAlertTriggered = false
+                        )
+                    } else {
+                        current
+                    }
+                }
             }
 
             is DrivingEvent.SpeedChanged -> {
@@ -318,6 +338,8 @@ class DrivingStateMachine(
                             currentStopDurationSeconds = 0L,
                             fatigueRemainingSeconds = maxFatigue,
                             isFatigueAlertTriggered = false,
+                            isSnoozed = false,
+                            snoozeRemainingSeconds = 0L,
                             currentSpeedKmh = speedKmh,
                             lastKnownLocation = newLocation ?: it.lastKnownLocation,
                             legsCount = newLegOrder
@@ -353,18 +375,43 @@ class DrivingStateMachine(
         val current = _state.value
         val maxFatigue = settings.fatigueWarningMinutes * 60L
 
+        // Snooze handling logic
+        var newIsSnoozed = current.isSnoozed
+        var newSnoozeRemaining = current.snoozeRemainingSeconds
+        var snoozeExpiredTrigger = false
+
+        if (newIsSnoozed) {
+            newSnoozeRemaining = maxOf(0L, newSnoozeRemaining - deltaSeconds)
+            if (newSnoozeRemaining <= 0L) {
+                newIsSnoozed = false
+                newSnoozeRemaining = 0L
+                snoozeExpiredTrigger = true
+            }
+        }
+
         when (current.drivingState) {
             DrivingState.IDLE -> {
-                // Nothing to accumulate while idle
+                _state.update {
+                    it.copy(
+                        isSnoozed = newIsSnoozed,
+                        snoozeRemainingSeconds = newSnoozeRemaining
+                    )
+                }
             }
 
             DrivingState.DRIVING -> {
                 val newContinuous = current.continuousDrivingSeconds + deltaSeconds
                 val newTotalTrip = current.totalTripDurationSeconds + deltaSeconds
                 val newFatigueRemaining = maxOf(0L, maxFatigue - newContinuous)
-                val alertTriggered = newFatigueRemaining <= 0L
+                val alertTriggered = if (newIsSnoozed) {
+                    false
+                } else if (snoozeExpiredTrigger && newFatigueRemaining <= 0L) {
+                    true
+                } else {
+                    newFatigueRemaining <= 0L
+                }
 
-                if (alertTriggered && !current.isFatigueAlertTriggered) {
+                if ((alertTriggered && !current.isFatigueAlertTriggered) || (snoozeExpiredTrigger && alertTriggered)) {
                     effects.add(StateTransitionEffect.FatigueAlertTriggered(newContinuous, currentTimestamp))
                 }
 
@@ -373,7 +420,9 @@ class DrivingStateMachine(
                         continuousDrivingSeconds = newContinuous,
                         totalTripDurationSeconds = newTotalTrip,
                         fatigueRemainingSeconds = newFatigueRemaining,
-                        isFatigueAlertTriggered = alertTriggered
+                        isFatigueAlertTriggered = alertTriggered,
+                        isSnoozed = newIsSnoozed,
+                        snoozeRemainingSeconds = newSnoozeRemaining
                     )
                 }
             }
@@ -383,9 +432,15 @@ class DrivingStateMachine(
                 val newContinuous = current.continuousDrivingSeconds + deltaSeconds
                 val newTotalTrip = current.totalTripDurationSeconds + deltaSeconds
                 val newFatigueRemaining = maxOf(0L, maxFatigue - newContinuous)
-                val alertTriggered = newFatigueRemaining <= 0L
+                val alertTriggered = if (newIsSnoozed) {
+                    false
+                } else if (snoozeExpiredTrigger && newFatigueRemaining <= 0L) {
+                    true
+                } else {
+                    newFatigueRemaining <= 0L
+                }
 
-                if (alertTriggered && !current.isFatigueAlertTriggered) {
+                if ((alertTriggered && !current.isFatigueAlertTriggered) || (snoozeExpiredTrigger && alertTriggered)) {
                     effects.add(StateTransitionEffect.FatigueAlertTriggered(newContinuous, currentTimestamp))
                 }
 
@@ -399,7 +454,9 @@ class DrivingStateMachine(
                             continuousDrivingSeconds = newContinuous,
                             totalTripDurationSeconds = newTotalTrip,
                             fatigueRemainingSeconds = newFatigueRemaining,
-                            isFatigueAlertTriggered = alertTriggered
+                            isFatigueAlertTriggered = alertTriggered,
+                            isSnoozed = newIsSnoozed,
+                            snoozeRemainingSeconds = newSnoozeRemaining
                         )
                     }
                     effects.add(StateTransitionEffect.StopEscalated(tripId, StopType.TRAFFIC, StopType.TECHNICAL, currentTimestamp))
@@ -410,7 +467,9 @@ class DrivingStateMachine(
                             continuousDrivingSeconds = newContinuous,
                             totalTripDurationSeconds = newTotalTrip,
                             fatigueRemainingSeconds = newFatigueRemaining,
-                            isFatigueAlertTriggered = alertTriggered
+                            isFatigueAlertTriggered = alertTriggered,
+                            isSnoozed = newIsSnoozed,
+                            snoozeRemainingSeconds = newSnoozeRemaining
                         )
                     }
                 }
@@ -432,7 +491,9 @@ class DrivingStateMachine(
                             // Rest break resets fatigue counter
                             continuousDrivingSeconds = 0L,
                             fatigueRemainingSeconds = maxFatigue,
-                            isFatigueAlertTriggered = false
+                            isFatigueAlertTriggered = false,
+                            isSnoozed = false,
+                            snoozeRemainingSeconds = 0L
                         )
                     }
                     effects.add(StateTransitionEffect.StopEscalated(tripId, StopType.TECHNICAL, StopType.REST, currentTimestamp))
@@ -441,7 +502,9 @@ class DrivingStateMachine(
                     _state.update {
                         it.copy(
                             currentStopDurationSeconds = newStopDuration,
-                            totalTripDurationSeconds = newTotalTrip
+                            totalTripDurationSeconds = newTotalTrip,
+                            isSnoozed = newIsSnoozed,
+                            snoozeRemainingSeconds = newSnoozeRemaining
                         )
                     }
                 }
@@ -459,7 +522,9 @@ class DrivingStateMachine(
                         totalRestDurationSeconds = newTotalRest,
                         continuousDrivingSeconds = 0L,
                         fatigueRemainingSeconds = maxFatigue,
-                        isFatigueAlertTriggered = false
+                        isFatigueAlertTriggered = false,
+                        isSnoozed = false,
+                        snoozeRemainingSeconds = 0L
                     )
                 }
             }

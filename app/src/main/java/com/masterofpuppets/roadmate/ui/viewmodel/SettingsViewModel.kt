@@ -3,6 +3,7 @@ package com.masterofpuppets.roadmate.ui.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.masterofpuppets.roadmate.data.repository.SettingsRepository
+import com.masterofpuppets.roadmate.domain.model.OverlayShape
 import com.masterofpuppets.roadmate.domain.model.UserSettings
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -65,6 +66,18 @@ class SettingsViewModel(
     fun updateAutoStart(enabled: Boolean) {
         viewModelScope.launch {
             settingsRepository.updateAutoStartEnabled(enabled)
+        }
+    }
+
+    fun updateOverlaySizeScale(scale: Int) {
+        viewModelScope.launch {
+            settingsRepository.updateOverlaySizeScale(scale)
+        }
+    }
+
+    fun updateOverlayShape(shape: OverlayShape) {
+        viewModelScope.launch {
+            settingsRepository.updateOverlayShape(shape)
         }
     }
 

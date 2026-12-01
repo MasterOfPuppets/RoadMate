@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import com.masterofpuppets.roadmate.core.Constants
+import com.masterofpuppets.roadmate.domain.model.OverlayShape
 import com.masterofpuppets.roadmate.domain.model.UserSettings
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
@@ -41,7 +42,12 @@ class SettingsRepositoryImpl(
                 isAutoStartEnabled = preferences[Constants.PREF_KEY_AUTO_START_ENABLED]
                     ?: Constants.DEFAULT_AUTO_START_ENABLED,
                 isVoiceAlertEnabled = preferences[Constants.PREF_KEY_VOICE_ALERT_ENABLED]
-                    ?: Constants.DEFAULT_VOICE_ALERT_ENABLED
+                    ?: Constants.DEFAULT_VOICE_ALERT_ENABLED,
+                overlaySizeScale = preferences[Constants.PREF_KEY_OVERLAY_SIZE_SCALE]
+                    ?: Constants.DEFAULT_OVERLAY_SIZE_SCALE,
+                overlayShape = preferences[Constants.PREF_KEY_OVERLAY_SHAPE]?.let {
+                    try { OverlayShape.valueOf(it) } catch (e: Exception) { OverlayShape.CIRCLE }
+                } ?: OverlayShape.CIRCLE
             )
         }
 
@@ -97,6 +103,18 @@ class SettingsRepositoryImpl(
         }
     }
 
+    override suspend fun updateOverlaySizeScale(scale: Int) {
+        dataStore.edit { preferences ->
+            preferences[Constants.PREF_KEY_OVERLAY_SIZE_SCALE] = scale
+        }
+    }
+
+    override suspend fun updateOverlayShape(shape: OverlayShape) {
+        dataStore.edit { preferences ->
+            preferences[Constants.PREF_KEY_OVERLAY_SHAPE] = shape.name
+        }
+    }
+
     override suspend fun updateAllSettings(settings: UserSettings) {
         dataStore.edit { preferences ->
             preferences[Constants.PREF_KEY_FATIGUE_WARNING_MINUTES] = settings.fatigueWarningMinutes
@@ -107,6 +125,8 @@ class SettingsRepositoryImpl(
             preferences[Constants.PREF_KEY_SPEED_THRESHOLD_KMH] = settings.speedThresholdKmh
             preferences[Constants.PREF_KEY_AUTO_START_ENABLED] = settings.isAutoStartEnabled
             preferences[Constants.PREF_KEY_VOICE_ALERT_ENABLED] = settings.isVoiceAlertEnabled
+            preferences[Constants.PREF_KEY_OVERLAY_SIZE_SCALE] = settings.overlaySizeScale
+            preferences[Constants.PREF_KEY_OVERLAY_SHAPE] = settings.overlayShape.name
         }
     }
 }

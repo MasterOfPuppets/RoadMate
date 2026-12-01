@@ -98,16 +98,6 @@ class FatigueAlertManager(
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        val restIntent = Intent(context, DrivingTrackingService::class.java).apply {
-            action = Constants.ACTION_FORCE_REST
-        }
-        val restPendingIntent = PendingIntent.getService(
-            context,
-            REQUEST_CODE_REST,
-            restIntent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-
         val snoozeIntent = Intent(context, DrivingTrackingService::class.java).apply {
             action = Constants.ACTION_SNOOZE_FATIGUE_ALERT
         }
@@ -115,16 +105,6 @@ class FatigueAlertManager(
             context,
             REQUEST_CODE_SNOOZE,
             snoozeIntent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-
-        val dismissIntent = Intent(context, DrivingTrackingService::class.java).apply {
-            action = Constants.ACTION_DISMISS_FATIGUE_ALERT
-        }
-        val dismissPendingIntent = PendingIntent.getService(
-            context,
-            REQUEST_CODE_DISMISS,
-            dismissIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
@@ -138,9 +118,7 @@ class FatigueAlertManager(
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setAutoCancel(true)
             .setContentIntent(contentPendingIntent)
-            .addAction(R.drawable.placeholder, context.getString(R.string.action_force_rest), restPendingIntent)
             .addAction(R.drawable.placeholder, context.getString(R.string.action_snooze), snoozePendingIntent)
-            .addAction(R.drawable.placeholder, context.getString(R.string.action_dismiss), dismissPendingIntent)
             .setVibrate(longArrayOf(0, 500, 200, 500, 200, 500))
             .build()
 
@@ -213,8 +191,6 @@ class FatigueAlertManager(
         private const val TAG = "FatigueAlertManager"
         private const val TTS_UTTERANCE_ID = "ROAD_MATE_FATIGUE_ALERT_TTS"
         private const val REQUEST_CODE_CONTENT = 2001
-        private const val REQUEST_CODE_REST = 2002
         private const val REQUEST_CODE_SNOOZE = 2003
-        private const val REQUEST_CODE_DISMISS = 2004
     }
 }
